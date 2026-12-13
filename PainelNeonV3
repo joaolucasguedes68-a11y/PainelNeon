@@ -1,0 +1,417 @@
+
+--==================================================
+-- PAINEL NEON V3
+-- Interface independente
+--==================================================
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Stats = game:GetService("Stats")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+-- Remover versão anterior
+local old = PlayerGui:FindFirstChild("PainelNeonV3")
+if old then
+    old:Destroy()
+end
+
+-- CONFIGURAÇÕES
+local Theme = "Neon"
+local Rainbow = true
+local Visible = true
+
+local Colors = {
+    Neon = Color3.fromRGB(170, 60, 255),
+    Blue = Color3.fromRGB(40, 150, 255),
+    Red = Color3.fromRGB(255, 55, 80),
+    Green = Color3.fromRGB(40, 230, 130),
+    Pink = Color3.fromRGB(255, 60, 190),
+    Dark = Color3.fromRGB(22, 20, 32)
+}
+
+local Accent = Colors.Neon
+
+-- GUI
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "PainelNeonV3"
+GUI.ResetOnSpawn = false
+GUI.Parent = PlayerGui
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(370, 440)
+Main.Position = UDim2.new(0.5, -185, 0.5, -220)
+Main.BackgroundColor3 = Colors.Dark
+Main.BorderSizePixel = 0
+Main.Parent = GUI
+
+Instance.new("UICorner", Main).CornerRadius =
+    UDim.new(0, 15)
+
+local Border = Instance.new("UIStroke")
+Border.Thickness = 2
+Border.Color = Accent
+Border.Parent = Main
+
+-- TÍTULO
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -90, 0, 45)
+Title.Position = UDim2.fromOffset(14, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "⚡ PAINEL NEON V3"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 17
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Main
+
+-- BOTÕES
+local function Button(parent, text, position, size)
+    local B = Instance.new("TextButton")
+    B.Size = size or UDim2.new(1, -20, 0, 36)
+    B.Position = position or UDim2.new()
+    B.BackgroundColor3 = Color3.fromRGB(43, 38, 60)
+    B.TextColor3 = Color3.new(1, 1, 1)
+    B.Text = text
+    B.Font = Enum.Font.GothamBold
+    B.TextSize = 13
+    B.AutoButtonColor = false
+    B.Parent = parent
+
+    Instance.new("UICorner", B).CornerRadius =
+        UDim.new(0, 8)
+
+    B.MouseEnter:Connect(function()
+        TweenService:Create(B,
+            TweenInfo.new(0.15),
+            {BackgroundColor3 = Accent}
+        ):Play()
+    end)
+
+    B.MouseLeave:Connect(function()
+        TweenService:Create(B,
+            TweenInfo.new(0.15),
+            {BackgroundColor3 = Color3.fromRGB(43, 38, 60)}
+        ):Play()
+    end)
+
+    return B
+end
+
+-- MINIMIZAR
+local Minimize = Button(
+    Main,
+    "—",
+    UDim2.new(1, -75, 0, 8),
+    UDim2.fromOffset(28, 27)
+)
+
+local Close = Button(
+    Main,
+    "X",
+    UDim2.new(1, -40, 0, 8),
+    UDim2.fromOffset(28, 27)
+)
+
+local Reopen = Button(
+    GUI,
+    "⚡ ABRIR PAINEL",
+    UDim2.fromOffset(15, 100),
+    UDim2.fromOffset(135, 38)
+)
+
+Reopen.Visible = false
+
+Minimize.Activated:Connect(function()
+    Main.Visible = false
+    Reopen.Visible = true
+end)
+
+Reopen.Activated:Connect(function()
+    Main.Visible = true
+    Reopen.Visible = false
+end)
+
+Close.Activated:Connect(function()
+    GUI:Destroy()
+end)
+
+-- ÁREA DAS ABAS
+local TabBar = Instance.new("Frame")
+TabBar.Position = UDim2.fromOffset(10, 52)
+TabBar.Size = UDim2.new(1, -20, 0, 35)
+TabBar.BackgroundTransparency = 1
+TabBar.Parent = Main
+
+local TabLayout = Instance.new("UIListLayout")
+TabLayout.FillDirection = Enum.FillDirection.Horizontal
+TabLayout.Padding = UDim.new(0, 5)
+TabLayout.Parent = TabBar
+
+local Content = Instance.new("Frame")
+Content.Position = UDim2.fromOffset(10, 95)
+Content.Size = UDim2.new(1, -20, 1, -105)
+Content.BackgroundTransparency = 1
+Content.Parent = Main
+
+local Pages = {}
+local TabButtons = {}
+
+local function CreatePage(name)
+    local Page = Instance.new("ScrollingFrame")
+    Page.Name = name
+    Page.Size = UDim2.fromScale(1, 1)
+    Page.BackgroundTransparency = 1
+    Page.BorderSizePixel = 0
+    Page.ScrollBarThickness = 4
+    Page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    Page.Visible = false
+    Page.Parent = Content
+
+    local Layout = Instance.new("UIListLayout")
+    Layout.Padding = UDim.new(0, 8)
+    Layout.Parent = Page
+
+    Pages[name] = Page
+    return Page
+end
+
+local function AddButton(parent, text, callback)
+    local B = Button(parent, text)
+    B.Activated:Connect(callback)
+    return B
+end
+
+local function AddLabel(parent, text)
+    local L = Instance.new("TextLabel")
+    L.Size = UDim2.new(1, -5, 0, 30)
+    L.BackgroundTransparency = 1
+    L.TextColor3 = Color3.new(1, 1, 1)
+    L.Text = text
+    L.Font = Enum.Font.Gotham
+    L.TextSize = 13
+    L.TextXAlignment = Enum.TextXAlignment.Left
+    L.Parent = parent
+    return L
+end
+
+local TabNames = {
+    "Jogador",
+    "Desempenho",
+    "Aparência",
+    "Sobre"
+}
+
+for _, Name in ipairs(TabNames) do
+    local Tab = Button(
+        TabBar,
+        Name,
+        nil,
+        UDim2.new(0.25, -4, 1, 0)
+    )
+
+    TabButtons[Name] = Tab
+    CreatePage(Name)
+
+    Tab.Activated:Connect(function()
+        for PageName, Page in pairs(Pages) do
+            Page.Visible = PageName == Name
+        end
+
+        for TabName, ButtonObject in pairs(TabButtons) do
+            ButtonObject.BackgroundColor3 =
+                TabName == Name and Accent
+                or Color3.fromRGB(43, 38, 60)
+        end
+    end)
+end
+
+Pages.Jogador.Visible = true
+
+-- JOGADOR
+local PlayerPage = Pages.Jogador
+
+AddLabel(PlayerPage, "👤 INFORMAÇÕES DO JOGADOR")
+
+local NameLabel = AddLabel(
+    PlayerPage,
+    "Nome: " .. Player.Name
+)
+
+local UserIdLabel = AddLabel(
+    PlayerPage,
+    "User ID: " .. Player.UserId
+)
+
+local HealthLabel = AddLabel(
+    PlayerPage,
+    "Vida: carregando..."
+)
+
+local PositionLabel = AddLabel(
+    PlayerPage,
+    "Posição: carregando..."
+)
+
+AddButton(PlayerPage, "Atualizar informações", function()
+    local Character = Player.Character
+    local Humanoid = Character and
+        Character:FindFirstChildOfClass("Humanoid")
+
+    local Root = Character and
+        Character:FindFirstChild("HumanoidRootPart")
+
+    HealthLabel.Text = Humanoid
+        and "Vida: " .. math.floor(Humanoid.Health)
+        or "Vida: indisponível"
+
+    PositionLabel.Text = Root
+        and "Posição: " .. tostring(Root.Position)
+        or "Posição: indisponível"
+end)
+
+-- DESEMPENHO
+local PerformancePage = Pages.Desempenho
+
+AddLabel(PerformancePage, "⚡ DESEMPENHO")
+
+local FPSLabel = AddLabel(PerformancePage, "FPS: calculando...")
+local PingLabel = AddLabel(PerformancePage, "Ping: calculando...")
+
+local Frames = 0
+local Elapsed = 0
+
+local PerformanceConnection =
+    RunService.RenderStepped:Connect(function(Delta)
+        Frames = Frames + 1
+        Elapsed = Elapsed + Delta
+
+        if Elapsed >= 1 then
+            FPSLabel.Text = "FPS: " ..
+                math.floor(Frames / Elapsed)
+
+            Frames = 0
+            Elapsed = 0
+
+            local Success, Ping = pcall(function()
+                return Stats.Network.ServerStatsItem[
+                    "Data Ping"
+                ]:GetValue()
+            end)
+
+            PingLabel.Text = Success
+                and "Ping: " .. math.floor(Ping) .. " ms"
+                or "Ping: indisponível"
+        end
+    end)
+
+-- APARÊNCIA
+local AppearancePage = Pages.Aparência
+
+AddLabel(AppearancePage, "🎨 ESCOLHA SUA COR")
+
+local function ChangeTheme(Color)
+    Accent = Color
+    Border.Color = Color
+
+    for _, Tab in pairs(TabButtons) do
+        Tab.BackgroundColor3 = Color
+    end
+end
+
+for Name, Color in pairs(Colors) do
+    AddButton(AppearancePage, "Tema " .. Name, function()
+        ChangeTheme(Color)
+    end)
+end
+
+AddButton(AppearancePage, "Ativar RGB", function()
+    Rainbow = not Rainbow
+end)
+
+-- SOBRE
+local AboutPage = Pages.Sobre
+
+AddLabel(AboutPage, "PAINEL NEON V3")
+AddLabel(AboutPage, "Versão: 3.0")
+AddLabel(AboutPage, "Interface independente")
+AddLabel(AboutPage, "Criado em Lua")
+AddLabel(AboutPage, "Suporte visual para celular")
+
+-- ANIMAÇÃO RGB
+local Hue = 0
+
+local RGBConnection = RunService.RenderStepped:Connect(function(Delta)
+    if Rainbow then
+        Hue = (Hue + Delta * 0.25) % 1
+        local Color = Color3.fromHSV(Hue, 0.85, 1)
+
+        Border.Color = Color
+        Title.TextColor3 = Color
+    end
+end)
+
+-- ARRASTAR
+local Dragging = false
+local DragStart
+local StartPosition
+
+Title.InputBegan:Connect(function(Input)
+    if Input.UserInputType == Enum.UserInputType.MouseButton1
+    or Input.UserInputType == Enum.UserInputType.Touch then
+
+        Dragging = true
+        DragStart = Input.Position
+        StartPosition = Main.Position
+
+        Input.Changed:Connect(function()
+            if Input.UserInputState == Enum.UserInputState.End then
+                Dragging = false
+            end
+        end)
+    end
+end)
+
+UIS.InputChanged:Connect(function(Input)
+    if Dragging and (
+        Input.UserInputType == Enum.UserInputType.MouseMovement
+        or Input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local Delta = Input.Position - DragStart
+
+        Main.Position = UDim2.new(
+            StartPosition.X.Scale,
+            StartPosition.X.Offset + Delta.X,
+            StartPosition.Y.Scale,
+            StartPosition.Y.Offset + Delta.Y
+        )
+    end
+end)
+
+-- ATALHO
+UIS.InputBegan:Connect(function(Input, Processed)
+    if Processed then return end
+
+    if Input.KeyCode == Enum.KeyCode.RightShift then
+        Main.Visible = not Main.Visible
+        Reopen.Visible = false
+    end
+end)
+
+-- CELULAR
+local Camera = workspace.CurrentCamera
+
+if Camera and Camera.ViewportSize.X < 500 then
+    Main.Size = UDim2.new(0.94, 0, 0.78, 0)
+    Main.Position = UDim2.new(0.03, 0, 0.11, 0)
+end
+
+GUI.Destroying:Connect(function()
+    PerformanceConnection:Disconnect()
+    RGBConnection:Disconnect()
+end)
+
+print("Painel Neon V3 carregado!")
